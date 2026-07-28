@@ -45,8 +45,8 @@ The first cell installs everything needed.
 
 **Option B — Local:**
 ```bash
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git
-cd YOUR_REPO
+git clone https://github.com/anthonylee03/aml-transaction-monitoring-dashboard.git
+cd aml-transaction-monitoring-dashboard
 pip install -r requirements.txt
 jupyter notebook AML_Transaction_Monitoring_Risk_Dashboard.ipynb
 ```
