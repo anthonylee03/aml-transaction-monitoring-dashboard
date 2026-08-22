@@ -1,4 +1,4 @@
-# AML Transaction Monitoring & Financial Crime Risk Dashboard
+# AML Transaction Monitoring & Financial Crime Risk Dashboard 
 
 End-to-end AML analytics pipeline in Python: synthetic transaction data with embedded typologies,
 public sanctions/high-risk-jurisdiction enrichment, seven typology-specific detection rules,
