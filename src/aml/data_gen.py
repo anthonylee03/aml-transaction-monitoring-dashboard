@@ -44,7 +44,11 @@ def generator(seed: int) -> np.random.Generator:
 
 
 def generate(
-    rng: np.random.Generator, holdout: bool = False, hard_share: float = 0.12
+    rng: np.random.Generator,
+    holdout: bool = False,
+    hard_share: float = 0.12,
+    geo_customers: float = 0.05,
+    geo_value: float = 0.015,
 ) -> tuple:
     """Simulate profiles and ledgers with one shared legacy distribution cache."""
     draws = np.random.RandomState(rng.bit_generator)
@@ -56,9 +60,7 @@ def generate(
             cid = f"CUSTH{i:05d}" if holdout else f"CUST{i:05d}"
             segment = draws.choice(segments, p=[0.70, 0.22, 0.08])
             country = draws.choice(
-                all_countries,
-                p=[0.62 / len(countries_low_risk)] * len(countries_low_risk)
-                + [0.38 / len(countries_high_risk)] * len(countries_high_risk),
+                countries_high_risk if draws.random() < 0.015 else countries_low_risk
             )
             is_pep = draws.rand() < 0.02
             occupation = draws.choice(occupations)
@@ -86,58 +88,26 @@ def generate(
     # Sanctions-name-collision seeding: give a handful of synthetic entities names that
     # fuzzy-match SDN entries, to exercise the screening logic downstream.
     sanction_like_names = (
-        sdn_df["sdn_name"].sample(min(6, len(sdn_df)), random_state=1).tolist()
+        sdn_df["sdn_name"].sample(min(6, len(sdn_df)), random_state=rng).tolist()
     )
     flagged_customer_ids = (
         customers["customer_id"]
-        .sample(len(sanction_like_names), random_state=1)
+        .sample(len(sanction_like_names), random_state=rng)
         .tolist()
     )
     customers["display_name"] = [f"Entity {i}" for i in range(len(customers))]
     for cid, name in zip(flagged_customer_ids, sanction_like_names):
         customers.loc[customers.customer_id == cid, "display_name"] = name
 
-    def gen_holdout_wave(customers, seed_offset=1000):
+    def gen_holdout_wave(customers):
         holdout_customers = customers.sample(
-            len(customers), random_state=seed_offset
+            len(customers), random_state=rng
         ).reset_index(drop=True)
         next_hid, rows = 900000, []
 
-        for _, cust in holdout_customers.iterrows():
-            n_tx = max(
-                1,
-                int(draws.poisson(cust.expected_monthly_volume / 2000 * (N_DAYS / 30))),
-            )
-            for _ in range(n_tx):
-                ts = START_DATE + timedelta(
-                    days=int(draws.randint(0, N_DAYS)), hours=int(draws.randint(0, 24))
-                )
-                amount = max(
-                    10,
-                    draws.lognormal(
-                        mean=np.log(max(cust.expected_monthly_volume / 8, 50)),
-                        sigma=0.9,
-                    ),
-                )
-                rows.append(
-                    {
-                        "tx_id": f"HTX{next_hid:07d}",
-                        "customer_id": cust.customer_id,
-                        "timestamp": ts,
-                        "amount": round(amount, 2),
-                        "channel": draws.choice(
-                            channels, p=[0.28, 0.30, 0.12, 0.25, 0.05]
-                        ),
-                        "counterparty_country": draws.choice(all_countries),
-                        "counterparty_id": f"CP{draws.randint(0,4000):05d}",
-                        "typology": "normal",
-                    }
-                )
-                next_hid += 1
-
         holdout_actors = {}
 
-        actors = holdout_customers.sample(10, random_state=seed_offset + 1)
+        actors = holdout_customers.sample(10, random_state=rng)
         holdout_actors["STRUCTURING"] = set(actors.customer_id)
         for _, cust in actors.iterrows():
             burst_day = draws.randint(10, N_DAYS - 10)
@@ -162,16 +132,15 @@ def generate(
         ring_members_h = []
         for r in range(4):
             size = draws.randint(3, 6)
-            ring = holdout_customers.sample(
-                size, random_state=seed_offset + 10 + r
-            ).customer_id.tolist()
+            ring = holdout_customers.sample(size, random_state=rng).customer_id.tolist()
             ring_members_h.append(ring)
             amt = round(draws.uniform(30000, 220000), 2)
-            start_day = draws.randint(15, N_DAYS - 15)
-            for hop in range(size):
+            start_day = draws.randint(15, N_DAYS - 45)
+            delay = int(draws.randint(1, 9 if holdout else 6))
+            for hop in range(size - int(r == 0)):
                 sender, receiver = ring[hop], ring[(hop + 1) % size]
                 ts = START_DATE + timedelta(
-                    days=int(start_day) + hop * 2, hours=int(draws.randint(9, 17))
+                    days=int(start_day) + hop * delay, hours=int(draws.randint(9, 17))
                 )
                 amt *= draws.uniform(0.92, 0.99)
                 rows.append(
@@ -193,7 +162,7 @@ def generate(
             c for ring in ring_members_h for c in ring
         )
 
-        actors = holdout_customers.sample(8, random_state=seed_offset + 2)
+        actors = holdout_customers.sample(8, random_state=rng)
         holdout_actors["HIGH_RISK_GEOGRAPHY"] = set(actors.customer_id)
         for _, cust in actors.iterrows():
             start_day = draws.randint(20, N_DAYS - 10)
@@ -216,7 +185,7 @@ def generate(
                 )
                 next_hid += 1
 
-        actors = holdout_customers.sample(8, random_state=seed_offset + 3)
+        actors = holdout_customers.sample(8, random_state=rng)
         holdout_actors["VELOCITY_BURST"] = set(actors.customer_id)
         for _, cust in actors.iterrows():
             burst_day = draws.randint(20, N_DAYS - 5)
@@ -238,7 +207,7 @@ def generate(
                 )
                 next_hid += 1
 
-        actors = holdout_customers.sample(6, random_state=seed_offset + 4)
+        actors = holdout_customers.sample(6, random_state=rng)
         holdout_actors["ROUND_NUMBER_CLUSTERING"] = set(actors.customer_id)
         denoms = [500, 1500, 3000, 6000, 12000, 25000]
         for _, cust in actors.iterrows():
@@ -260,7 +229,7 @@ def generate(
                 )
                 next_hid += 1
 
-        actors = holdout_customers.sample(6, random_state=seed_offset + 5)
+        actors = holdout_customers.sample(6, random_state=rng)
         holdout_actors["COUNTERPARTY_CONCENTRATION"] = set(actors.customer_id)
         for _, cust in actors.iterrows():
             funnel_cp = f"CP{draws.randint(0,4000):05d}"
@@ -287,55 +256,17 @@ def generate(
 
     if holdout:
         tx, truth = gen_holdout_wave(customers)
-        return add_legitimate(customers, tx, truth, rng, hard_share, True)
+        return add_legitimate(
+            customers, tx, truth, rng, hard_share, True, geo_customers, geo_value
+        )
 
-    def gen_normal_transactions(customers, n_days):
-        """Baseline legitimate transaction activity for all customers."""
-        rows = []
-        tx_id = 0
-        for _, cust in customers.iterrows():
-            n_tx = max(
-                1,
-                int(draws.poisson(cust.expected_monthly_volume / 2000 * (n_days / 30))),
-            )
-            for _ in range(n_tx):
-                day_offset = draws.randint(0, n_days)
-                ts = START_DATE + timedelta(
-                    days=int(day_offset),
-                    hours=int(draws.randint(0, 24)),
-                    minutes=int(draws.randint(0, 60)),
-                )
-                amount = max(
-                    10,
-                    draws.lognormal(
-                        mean=np.log(max(cust.expected_monthly_volume / 8, 50)),
-                        sigma=0.9,
-                    ),
-                )
-                rows.append(
-                    {
-                        "tx_id": f"TX{tx_id:07d}",
-                        "customer_id": cust.customer_id,
-                        "timestamp": ts,
-                        "amount": round(amount, 2),
-                        "channel": draws.choice(
-                            channels, p=[0.28, 0.30, 0.12, 0.25, 0.05]
-                        ),
-                        "counterparty_country": draws.choice(all_countries),
-                        "counterparty_id": f"CP{draws.randint(0, 4000):05d}",
-                        "typology": "normal",
-                    }
-                )
-                tx_id += 1
-        return pd.DataFrame(rows), tx_id
-
-    normal_tx, next_id = gen_normal_transactions(customers, N_DAYS)
+    next_id = 0
 
     def inject_structuring(customers, next_id, n_actors=12):
         """Structuring/smurfing: multiple cash/ACH deposits just under the $10,000 CTR threshold,
         clustered in short bursts."""
         rows = []
-        actors = customers.sample(n_actors, random_state=2)
+        actors = customers.sample(n_actors, random_state=rng)
         for _, cust in actors.iterrows():
             burst_day = draws.randint(10, N_DAYS - 10)
             n_deposits = draws.randint(4, 9)
@@ -367,18 +298,17 @@ def generate(
         rows = []
         ring_members = []
         for r in range(n_rings):
-            ring = customers.sample(
-                ring_size, random_state=100 + r
-            ).customer_id.tolist()
+            ring = customers.sample(ring_size, random_state=rng).customer_id.tolist()
             ring_members.append(ring)
             principal = round(draws.uniform(40000, 250000), 2)
-            start_day = draws.randint(15, N_DAYS - 15)
+            start_day = draws.randint(15, N_DAYS - 45)
+            delay = int(draws.randint(1, 9 if holdout else 6))
             amt = principal
-            for hop in range(ring_size):
+            for hop in range(ring_size - int(r == 0)):
                 sender = ring[hop]
                 receiver = ring[(hop + 1) % ring_size]
                 ts = START_DATE + timedelta(
-                    days=int(start_day) + hop * 2, hours=int(draws.randint(9, 17))
+                    days=int(start_day) + hop * delay, hours=int(draws.randint(9, 17))
                 )
                 amt = amt * draws.uniform(0.94, 0.99)  # slight fee/skim each hop
                 rows.append(
@@ -402,7 +332,7 @@ def generate(
         """Sudden concentration of large wires to/from FATF high-risk jurisdictions,
         inconsistent with customer's onboarded profile."""
         rows = []
-        actors = customers.sample(n_actors, random_state=3)
+        actors = customers.sample(n_actors, random_state=rng)
         for _, cust in actors.iterrows():
             n_wires = draws.randint(3, 6)
             start_day = draws.randint(20, N_DAYS - 10)
@@ -431,7 +361,7 @@ def generate(
         (dormant account suddenly hyperactive) — a classic account-takeover / mule indicator.
         """
         rows = []
-        actors = customers.sample(n_actors, random_state=4)
+        actors = customers.sample(n_actors, random_state=rng)
         for _, cust in actors.iterrows():
             burst_day = draws.randint(20, N_DAYS - 5)
             n_tx = draws.randint(15, 30)
@@ -462,7 +392,7 @@ def generate(
         associated with informal value transfer / hawala-style settlement or fraud proceeds.
         """
         rows = []
-        actors = customers.sample(n_actors, random_state=5)
+        actors = customers.sample(n_actors, random_state=rng)
         round_amounts = [1000, 2000, 5000, 7500, 10000, 15000, 20000]
         for _, cust in actors.iterrows():
             n_tx = draws.randint(6, 12)
@@ -490,7 +420,7 @@ def generate(
         """Unusually concentrated activity with a single counterparty (potential funnel account /
         money-mule collection point)."""
         rows = []
-        actors = customers.sample(n_actors, random_state=6)
+        actors = customers.sample(n_actors, random_state=rng)
         for _, cust in actors.iterrows():
             funnel_cp = f"CP{draws.randint(0,4000):05d}"
             n_tx = draws.randint(10, 20)
@@ -528,7 +458,6 @@ def generate(
 
     transactions = pd.concat(
         [
-            normal_tx,
             structuring_tx,
             roundtrip_tx,
             geo_tx,
@@ -549,7 +478,16 @@ def generate(
         "COUNTERPARTY_CONCENTRATION": set(concentration_actors),
     }
 
-    return add_legitimate(customers, transactions, ground_truth, rng, hard_share, False)
+    return add_legitimate(
+        customers,
+        transactions,
+        ground_truth,
+        rng,
+        hard_share,
+        False,
+        geo_customers,
+        geo_value,
+    )
 
 
 def add_legitimate(
@@ -559,6 +497,8 @@ def add_legitimate(
     rng: np.random.Generator,
     share: float,
     holdout: bool,
+    geo_customers: float,
+    geo_value: float,
 ) -> tuple:
     """Add routine activity to a share of customers without injected labels."""
     eligible = customers[~customers.customer_id.isin(set.union(*truth.values()))]
@@ -566,6 +506,28 @@ def add_legitimate(
         raise ValueError("hard share must be between zero and one")
     chosen = eligible.sample(int(share * len(eligible)), random_state=rng)
     rows = []
+    # Related companies settle internal balances. Some settle quickly enough to resemble layering.
+    related = chosen.iloc[: min(6, len(chosen) // 3 * 3)]
+    chosen = chosen.iloc[len(related) :]
+    customers.loc[related.index, "segment"] = "SME"
+    for start in range(0, len(related), 3):
+        group = related.customer_id.iloc[start : start + 3].tolist()
+        amount = rng.uniform(18000, 60000)
+        interval = int(rng.choice([2, 15, 30]))
+        for j, cid in enumerate(group):
+            amount *= rng.uniform(0.88, 1.06)
+            rows.append(
+                dict(
+                    tx_id=f"LEG{len(rows)}",
+                    customer_id=cid,
+                    timestamp=START_DATE + timedelta(days=20 + j * interval),
+                    amount=round(amount, 2),
+                    channel="Wire",
+                    counterparty_country=countries_low_risk[0],
+                    counterparty_id=group[(j + 1) % 3],
+                    typology="treasury",
+                )
+            )
     mix = ["payroll", "rent", "merchant", "remittance", "business"]
     mix += ["remittance", "business", "merchant"] if holdout else ["rent", "payroll"]
     kinds = rng.permutation([mix[i % len(mix)] for i in range(len(chosen))])
@@ -575,7 +537,7 @@ def add_legitimate(
             customers.loc[customers.customer_id == cid, "segment"] = "SME"
         start = int(rng.integers(0, 20))
         country = (
-            rng.choice(countries_high_risk) if kind == "remittance" else cust.country
+            rng.choice(countries_low_risk) if kind == "remittance" else cust.country
         )
         count = {
             "payroll": 24,
@@ -593,7 +555,7 @@ def add_legitimate(
                 "business": 0,
             }[kind]
             amount = {
-                "payroll": 9000,
+                "payroll": rng.uniform(1800, 9200),
                 "rent": 1500,
                 "merchant": rng.uniform(3000, 8000),
                 "remittance": 500,
@@ -605,7 +567,11 @@ def add_legitimate(
                     tx_id=f"LEG{len(rows)}",
                     customer_id=cid,
                     timestamp=START_DATE
-                    + timedelta(days=start + day, minutes=540 + j * 5),
+                    + timedelta(
+                        days=start + day,
+                        minutes=540
+                        + (int(rng.integers(0, 180)) if kind == "business" else j * 5),
+                    ),
                     amount=round(amount, 2),
                     channel="Wire" if kind == "remittance" else "ACH",
                     counterparty_country=country,
@@ -613,10 +579,76 @@ def add_legitimate(
                     typology=kind,
                 )
             )
-    if rows:
-        tx = (
-            pd.concat([tx, pd.DataFrame(rows)], ignore_index=True)
-            .sort_values("timestamp")
-            .reset_index(drop=True)
+
+    mix_counts = pd.Series(kinds, dtype=str).value_counts().to_dict()
+    if len(related):
+        mix_counts["treasury"] = len(related)
+    ordinary = baseline(customers, rng)
+    benign = pd.concat([ordinary, pd.DataFrame(rows)], ignore_index=True)
+    assign_exposure(benign, rng, geo_customers, geo_value)
+    ledger = (
+        pd.concat([tx, benign], ignore_index=True)
+        .sort_values("timestamp")
+        .reset_index(drop=True)
+    )
+    return customers, ledger, truth, mix_counts
+
+
+def baseline(customers: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
+    """Allocate a six-month volume budget across segment-specific payment counts."""
+    counts = rng.poisson(
+        customers.segment.map({"Retail": 48, "SME": 100, "Corporate": 240}).to_numpy()
+    ).clip(1)
+    idx = np.repeat(np.arange(len(customers)), counts)
+    size = len(idx)
+    weights = rng.lognormal(0, 1, size)
+    total = np.bincount(idx, weights)
+    amount = (
+        weights
+        / total[idx]
+        * customers.expected_monthly_volume.to_numpy()[idx]
+        * N_DAYS
+        / 30
+    )
+    return pd.DataFrame(
+        dict(
+            tx_id=[f"B{i}" for i in range(size)],
+            customer_id=customers.customer_id.to_numpy()[idx],
+            timestamp=START_DATE
+            + pd.to_timedelta(rng.integers(0, N_DAYS * 1440, size), unit="m"),
+            amount=amount.clip(0.01).round(2),
+            channel=rng.choice(channels, size, p=[0.14, 0.30, 0.12, 0.42, 0.02]),
+            counterparty_country=rng.choice(countries_low_risk, size),
+            counterparty_id=np.char.add("CP", rng.integers(0, 4000, size).astype(str)),
+            typology="normal",
         )
-    return customers, tx, truth, pd.Series(kinds, dtype=str).value_counts().to_dict()
+    )
+
+
+def assign_exposure(
+    tx: pd.DataFrame,
+    rng: np.random.Generator,
+    customer_share: float,
+    value_share: float,
+) -> None:
+    """Cap benign exposure by customer count and value, prioritizing remittance corridors."""
+    if not 0 <= customer_share <= 1 or not 0 <= value_share <= 1:
+        raise ValueError("Exposure fractions must be in [0,1]")
+    tx.loc[
+        tx.counterparty_country.isin(countries_high_risk), "counterparty_country"
+    ] = countries_low_risk[0]
+    rem = tx.typology.eq("remittance")
+    ids = tx.customer_id.unique()
+    chosen = list(rng.permutation(tx.loc[rem, "customer_id"].unique()))
+    chosen.extend(rng.permutation(ids[~np.isin(ids, chosen)]))
+    allowed = tx.customer_id.isin(chosen[: int(len(ids) * customer_share)])
+    candidates = tx[
+        allowed & (rem | (tx.channel.eq("Wire") & tx.typology.eq("normal")))
+    ]
+    order = candidates.sample(frac=1, random_state=rng).sort_values(
+        "typology", ascending=False, kind="stable"
+    )
+    selected = order.index[order.amount.cumsum() <= tx.amount.sum() * value_share]
+    tx.loc[selected, "counterparty_country"] = rng.choice(
+        countries_high_risk, len(selected)
+    )

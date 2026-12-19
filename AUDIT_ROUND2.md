@@ -33,3 +33,13 @@ All requested families exist. Payroll uses repeated batches, rent uses monthly r
 Both parameterizations of test_detectors exercise structuring, splitting, geography, round amounts, velocity, concentration, name matching, PEP and wire cycles. test_seed compares profiles, transactions and labels. test_offline mocks a failed request but does not verify it was called. test_cohorts checks separation and mix. test_noise checks ranking perturbation. No required category is absent. The structuring fixture manually marks amounts outside the band and the name and PEP cases are coupled.
 
 Source data and per-customer round counts are in reports/audit_round2.json.
+
+## Development changes
+
+Every earlier round-number positive reached the count minimum. The old ratio divided round payments by all activity, so unrelated transactions diluted widely spaced wire injections. The revised denominator uses wires and requires multiple recipients. The count and ratio cutoffs remain fixed. High-volume wire users can still be missed.
+
+Ordinary amounts previously grew with expected turnover while payment counts also grew with turnover. The new baseline allocates a turnover budget across payments. Benign listed exposure has separate customer and value caps. The geography detector requires a material concentration of listed wires in a time window. Splitting now examines cash and checks the customer's cash share. Concentration requires repeated payments to the largest beneficiary. Velocity counts active intervals by channel to distinguish payment batches.
+
+Incomplete transfer paths retain positive labels, including the last recipient. Time and retained value now constrain cycle detection. Related businesses can also form complete cycles. These changes deliberately allow false positives and missed cases.
+
+The evaluation plan freezes source digests, thresholds and paired seeds before any new holdout run. Development checks still showed substantial alert volume. All hits including PEP and fictional name matches remain in the customer alert denominator calculation.
