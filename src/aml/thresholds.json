@@ -1,0 +1,39 @@
+{
+  "band": [
+    8500,
+    9999
+  ],
+  "days": 7,
+  "count": 4,
+  "batch_minutes": 15, "velocity": 12,
+  "multiple": 4,
+  "cycle_min": 3,
+  "cycle_max": 6,
+  "geo_count": 3,
+  "geo_share": 0.25,
+  "round_unit": 500,
+  "round_ratio": 0.5,
+  "round_count": 5,
+  "split_amount": 10000,
+  "split_days": 3,
+  "split_ratio": 1.2,
+  "split_count": 3,
+  "hhi": 0.5,
+  "minimum_tx": 8,
+  "similarity": 0.88,
+  "comparison_limit": 300,
+  "tier_bins": [
+    -1,
+    25,
+    50,
+    75,
+    200
+  ],
+  "geo_days": 14,
+  "geo_min_value": 30000,
+  "cycle_days": 10,
+  "cycle_retention": 0.9,
+  "round_parties": 3,
+  "round_channel": "Wire",
+  "split_cash_share": 0.25, "dominant_min": 3, "split_channel": "Cash"
+}

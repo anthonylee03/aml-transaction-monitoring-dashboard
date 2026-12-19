@@ -1,0 +1,33 @@
+# Frozen-threshold synthetic evaluation
+
+Across 20 seed pairs, entries show the mean ± sample standard deviation. Each seed has equal weight. Counts are unique injected customers per typology per seed. Precision is scored as zero on a seed with no predicted positives.
+
+| Metric | Dev | Holdout |
+|---|---:|---:|
+| alert rate | 0.1476 ± 0.01065437888727842 | 0.1242 ± 0.008988882021697696 |
+| base rate | 0.1283 ± 0.0033888361610316616 | 0.1033 ± 0.0035703457004963293 |
+| PR-AUC | 0.7545609892755086 ± 0.04904270949412187 | 0.6030281734544355 ± 0.06249061167772707 |
+| P@25 | 0.844 ± 0.057892822934871836 | 0.73 ± 0.09700786728811985 |
+| P@50 | 0.75 ± 0.046111991818546326 | 0.577 ± 0.05992100062406731 |
+| P@100 | 0.563 ± 0.03326132573235292 | 0.42 ± 0.030607876523260445 |
+| benign exposed customers | 0.0499 ± 0.00044721359549995833 | 0.05 ± 0.0 |
+| benign exposed value | 0.006387744927187496 ± 0.003436058518055904 | 0.008639057720156633 ± 0.0031753300854163178 |
+
+| Typology | Cohort | n positive | Precision | Recall | FPR |
+|---|---|---:|---:|---:|---:|
+| STRUCTURING | dev | 12 ± 0.0 | 0.9069230769230769 ± 0.06692251184753092 | 1.0 ± 0.0 | 0.0026639344262295085 ± 0.0020055757579081675 |
+| STRUCTURING | holdout | 10 ± 0.0 | 0.8803373015873016 ± 0.07726154218709644 | 0.695 ± 0.12343760409722461 | 0.001938775510204082 ± 0.0012342965690393868 |
+| ROUND_TRIPPING | dev | 19.55 ± 0.7591546545162482 | 0.9784688995215312 ± 0.06883968693750316 | 0.5592690058479532 ± 0.13985925940800253 | 0.0006243503118503119 ± 0.0019217108682561604 |
+| ROUND_TRIPPING | holdout | 16.4 ± 1.187655806953123 | 0.65 ± 0.46169025843831935 | 0.2112899069884364 ± 0.1712578299508222 | 0.0009303990253894394 ± 0.002272338253198598 |
+| HIGH_RISK_GEOGRAPHY | dev | 10 ± 0.0 | 0.924000999000999 ± 0.09753576604643462 | 1.0 ± 0.0 | 0.0019387755102040817 ± 0.002604698417472784 |
+| HIGH_RISK_GEOGRAPHY | holdout | 8 ± 0.0 | 0.8627272727272728 ± 0.11946009172410949 | 1.0 ± 0.0 | 0.0029471544715447156 ± 0.002756650366211381 |
+| VELOCITY_BURST | dev | 10 ± 0.0 | 0.8653180153180153 ± 0.07859186411063791 | 1.0 ± 0.0 | 0.0033673469387755102 ± 0.0022233119005236842 |
+| VELOCITY_BURST | holdout | 8 ± 0.0 | 0.6971223221223222 ± 0.10663561575522389 | 0.95 ± 0.07478038020201486 | 0.007215447154471546 ± 0.003699610164494112 |
+| ROUND_NUMBER_CLUSTERING | dev | 8 ± 0.0 | 1.0 ± 0.0 | 0.53125 ± 0.17146332276213352 | 0.0 ± 0.0 |
+| ROUND_NUMBER_CLUSTERING | holdout | 6 ± 0.0 | 1.0 ± 0.0 | 0.41666666666666663 ± 0.2128887912195017 | 0.0 ± 0.0 |
+| COUNTERPARTY_CONCENTRATION | dev | 8 ± 0.0 | 0.41068223443223445 ± 0.10392961820183182 | 0.51875 ± 0.1733711792354014 | 0.011890243902439025 ± 0.002660318246647422 |
+| COUNTERPARTY_CONCENTRATION | holdout | 6 ± 0.0 | 0.24438599390805274 ± 0.07205600222113788 | 0.525 ± 0.1970172314131031 | 0.019331983805668015 ± 0.0030435317361834483 |
+
+The alert rate counts unique customers with any flag, including screening. Base rate counts customers with any injected typology. PR-AUC uses trapezoidal integration. Precision at k ranks by descending score then ascending ID. Benign exposure fractions use ordinary and hard-negative payments only, measured by distinct sender and payment value.
+
+Partial rings count as positives. Screening and splitting have no independent injected labels. The JSON includes each seed's counts, label noise and development-only sweep.

@@ -1,0 +1,390 @@
+{
+  "original": {
+    "flags": {
+      "HIGH_RISK_GEOGRAPHY": 411,
+      "THRESHOLD_SPLITTING": 136,
+      "STRUCTURING": 26,
+      "ROUND_TRIPPING": 19,
+      "PEP_STATUS": 11,
+      "COUNTERPARTY_CONCENTRATION": 10,
+      "VELOCITY_BURST": 9,
+      "SANCTIONS_NAME_MATCH": 6,
+      "ROUND_NUMBER_CLUSTERING": 2
+    },
+    "dev": {
+      "STRUCTURING": [
+        12,
+        12
+      ],
+      "ROUND_TRIPPING": [
+        19,
+        19
+      ],
+      "HIGH_RISK_GEOGRAPHY": [
+        10,
+        10
+      ],
+      "VELOCITY_BURST": [
+        10,
+        9
+      ],
+      "ROUND_NUMBER_CLUSTERING": [
+        8,
+        2
+      ],
+      "COUNTERPARTY_CONCENTRATION": [
+        8,
+        7
+      ]
+    },
+    "holdout": [
+      {
+        "Typology": "STRUCTURING",
+        "Injected": 10,
+        "TP": 6,
+        "FP": 4,
+        "Recall": 0.6,
+        "Precision": 0.6,
+        "FalsePositiveRate": 0.03636363636363636
+      },
+      {
+        "Typology": "ROUND_TRIPPING",
+        "Injected": 15,
+        "TP": 15,
+        "FP": 0,
+        "Recall": 1.0,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "HIGH_RISK_GEOGRAPHY",
+        "Injected": 8,
+        "TP": 8,
+        "FP": 90,
+        "Recall": 1.0,
+        "Precision": 0.08163265306122448,
+        "FalsePositiveRate": 0.8035714285714286
+      },
+      {
+        "Typology": "VELOCITY_BURST",
+        "Injected": 8,
+        "TP": 7,
+        "FP": 0,
+        "Recall": 0.875,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "ROUND_NUMBER_CLUSTERING",
+        "Injected": 6,
+        "TP": 1,
+        "FP": 0,
+        "Recall": 0.16666666666666666,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "COUNTERPARTY_CONCENTRATION",
+        "Injected": 6,
+        "TP": 2,
+        "FP": 6,
+        "Recall": 0.3333333333333333,
+        "Precision": 0.25,
+        "FalsePositiveRate": 0.05263157894736842
+      }
+    ],
+    "sweep": [
+      {
+        "min_count_threshold": 2,
+        "alerts_raised": 26,
+        "recall": 0.9,
+        "precision": 0.34615384615384615
+      },
+      {
+        "min_count_threshold": 3,
+        "alerts_raised": 16,
+        "recall": 0.8,
+        "precision": 0.5
+      },
+      {
+        "min_count_threshold": 4,
+        "alerts_raised": 10,
+        "recall": 0.6,
+        "precision": 0.6
+      },
+      {
+        "min_count_threshold": 5,
+        "alerts_raised": 4,
+        "recall": 0.3,
+        "precision": 0.75
+      },
+      {
+        "min_count_threshold": 6,
+        "alerts_raised": 1,
+        "recall": 0.1,
+        "precision": 1.0
+      }
+    ],
+    "importance": {
+      "counterparty_hhi": 0.018663297645906605,
+      "total_volume": 0.015393712929044623,
+      "max_amount": 0.014550089742279409,
+      "avg_amount": 0.014006533233488999,
+      "tx_count": 0.013476693383394767,
+      "max_daily_tx": 0.013242728556658501,
+      "high_risk_geo_exposure": 0.012877818867632815,
+      "std_amount": 0.012478747080804072,
+      "volume_vs_expected": 0.011559822648390082,
+      "near_ctr_ratio": 0.007580208542015725,
+      "round_number_ratio": 0.003377700731992587
+    },
+    "transactions": 31824,
+    "baseline": 31298,
+    "holdout_transactions": 6718,
+    "funnel": [
+      500,
+      419,
+      18,
+      160
+    ],
+    "total": 630,
+    "top": [
+      69.6,
+      67.5,
+      64.7,
+      60.7,
+      60.6,
+      60.5,
+      59.2,
+      55.8,
+      54.2,
+      54.2,
+      53.2,
+      53.2,
+      52.3,
+      51.4,
+      50.8,
+      50.7,
+      50.5,
+      50.5,
+      49.6,
+      49.5,
+      49.0,
+      49.0,
+      48.9,
+      48.0,
+      47.6
+    ]
+  },
+  "count": 4,
+  "hard_share": 0.12,
+  "geo_customers": 0.05,
+  "geo_value": 0.015,
+  "noise_fraction": 0.02,
+  "dev": {
+    "seed": 42,
+    "customers": 500,
+    "transactions": 38916,
+    "flags": 82,
+    "hard_negatives": {
+      "payroll": 13,
+      "rent": 13,
+      "merchant": 7,
+      "remittance": 7,
+      "business": 6,
+      "treasury": 6
+    },
+    "rules": [
+      {
+        "Typology": "STRUCTURING",
+        "Injected": 12,
+        "TP": 12,
+        "FP": 0,
+        "Recall": 1.0,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "ROUND_TRIPPING",
+        "Injected": 19,
+        "TP": 8,
+        "FP": 0,
+        "Recall": 0.42105263157894735,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "HIGH_RISK_GEOGRAPHY",
+        "Injected": 10,
+        "TP": 10,
+        "FP": 0,
+        "Recall": 1.0,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "VELOCITY_BURST",
+        "Injected": 10,
+        "TP": 10,
+        "FP": 0,
+        "Recall": 1.0,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "ROUND_NUMBER_CLUSTERING",
+        "Injected": 8,
+        "TP": 6,
+        "FP": 0,
+        "Recall": 0.75,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "COUNTERPARTY_CONCENTRATION",
+        "Injected": 8,
+        "TP": 7,
+        "FP": 6,
+        "Recall": 0.875,
+        "Precision": 0.5384615384615384,
+        "FalsePositiveRate": 0.012195121951219513
+      }
+    ],
+    "noise": {
+      "flips": 10,
+      "PR-AUC": 0.7451046900218505,
+      "P@25": 0.84,
+      "P@50": 0.76,
+      "P@100": 0.57
+    },
+    "PR-AUC": 0.7920291764160867,
+    "P@25": 0.84,
+    "P@50": 0.76,
+    "P@100": 0.6,
+    "flagged customers": 70,
+    "alerts per 1,000": 164.0,
+    "alert rate": 0.14,
+    "base rate": 0.13,
+    "benign exposed customers": 0.05,
+    "benign exposed value": 0.002566306407013876,
+    "sweep": [
+      {
+        "min_count_threshold": 2,
+        "alerts_raised": 40,
+        "recall": 1.0,
+        "precision": 0.3
+      },
+      {
+        "min_count_threshold": 3,
+        "alerts_raised": 20,
+        "recall": 1.0,
+        "precision": 0.6
+      },
+      {
+        "min_count_threshold": 4,
+        "alerts_raised": 12,
+        "recall": 1.0,
+        "precision": 1.0
+      },
+      {
+        "min_count_threshold": 5,
+        "alerts_raised": 9,
+        "recall": 0.75,
+        "precision": 1.0
+      },
+      {
+        "min_count_threshold": 6,
+        "alerts_raised": 4,
+        "recall": 0.3333333333333333,
+        "precision": 1.0
+      }
+    ]
+  },
+  "holdout": {
+    "seed": 800042,
+    "customers": 500,
+    "transactions": 39278,
+    "flags": 72,
+    "hard_negatives": {
+      "business": 12,
+      "remittance": 12,
+      "merchant": 11,
+      "rent": 6,
+      "payroll": 6,
+      "treasury": 6
+    },
+    "rules": [
+      {
+        "Typology": "STRUCTURING",
+        "Injected": 10,
+        "TP": 6,
+        "FP": 2,
+        "Recall": 0.6,
+        "Precision": 0.75,
+        "FalsePositiveRate": 0.004081632653061225
+      },
+      {
+        "Typology": "ROUND_TRIPPING",
+        "Injected": 16,
+        "TP": 6,
+        "FP": 0,
+        "Recall": 0.375,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "HIGH_RISK_GEOGRAPHY",
+        "Injected": 8,
+        "TP": 8,
+        "FP": 1,
+        "Recall": 1.0,
+        "Precision": 0.8888888888888888,
+        "FalsePositiveRate": 0.0020325203252032522
+      },
+      {
+        "Typology": "VELOCITY_BURST",
+        "Injected": 8,
+        "TP": 8,
+        "FP": 4,
+        "Recall": 1.0,
+        "Precision": 0.6666666666666666,
+        "FalsePositiveRate": 0.008130081300813009
+      },
+      {
+        "Typology": "ROUND_NUMBER_CLUSTERING",
+        "Injected": 6,
+        "TP": 2,
+        "FP": 0,
+        "Recall": 0.3333333333333333,
+        "Precision": 1.0,
+        "FalsePositiveRate": 0.0
+      },
+      {
+        "Typology": "COUNTERPARTY_CONCENTRATION",
+        "Injected": 6,
+        "TP": 3,
+        "FP": 7,
+        "Recall": 0.5,
+        "Precision": 0.3,
+        "FalsePositiveRate": 0.01417004048582996
+      }
+    ],
+    "noise": {
+      "flips": 10,
+      "PR-AUC": 0.5976255071893923,
+      "P@25": 0.84,
+      "P@50": 0.58,
+      "P@100": 0.41
+    },
+    "PR-AUC": 0.6930336114743609,
+    "P@25": 0.88,
+    "P@50": 0.64,
+    "P@100": 0.44,
+    "flagged customers": 64,
+    "alerts per 1,000": 144.0,
+    "alert rate": 0.128,
+    "base rate": 0.102,
+    "benign exposed customers": 0.05,
+    "benign exposed value": 0.008896302544193761
+  }
+}

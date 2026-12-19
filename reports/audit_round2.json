@@ -1,0 +1,132 @@
+{
+  "original_claim": 45000,
+  "original_total": 31824,
+  "dev": {
+    "seed": 42,
+    "customers": 500,
+    "mix": {
+      "rent": 15,
+      "payroll": 15,
+      "merchant": 8,
+      "remittance": 7,
+      "business": 7
+    },
+    "hard": 52,
+    "share": 0.104,
+    "positive": 63,
+    "base": 0.126,
+    "n": {
+      "STRUCTURING": 12,
+      "ROUND_TRIPPING": 19,
+      "HIGH_RISK_GEOGRAPHY": 10,
+      "VELOCITY_BURST": 10,
+      "ROUND_NUMBER_CLUSTERING": 8,
+      "COUNTERPARTY_CONCENTRATION": 8
+    },
+    "alert": 0.864,
+    "geo_normal": 0.8192219679633868,
+    "geo_fpr": 0.8244897959183674,
+    "round_counts": {
+      "CUST00075": {
+        "sum": 11,
+        "size": 122,
+        "mean": 0.09016393442622951
+      },
+      "CUST00212": {
+        "sum": 6,
+        "size": 20,
+        "mean": 0.3
+      },
+      "CUST00241": {
+        "sum": 11,
+        "size": 20,
+        "mean": 0.55
+      },
+      "CUST00269": {
+        "sum": 8,
+        "size": 15,
+        "mean": 0.5333333333333333
+      },
+      "CUST00280": {
+        "sum": 11,
+        "size": 25,
+        "mean": 0.44
+      },
+      "CUST00448": {
+        "sum": 8,
+        "size": 31,
+        "mean": 0.25806451612903225
+      },
+      "CUST00474": {
+        "sum": 7,
+        "size": 18,
+        "mean": 0.3888888888888889
+      },
+      "CUST00481": {
+        "sum": 7,
+        "size": 16,
+        "mean": 0.4375
+      }
+    },
+    "pr": 0.3787914722868749
+  },
+  "holdout": {
+    "seed": 1042,
+    "customers": 500,
+    "mix": {
+      "remittance": 14,
+      "business": 13,
+      "merchant": 13,
+      "rent": 7,
+      "payroll": 7
+    },
+    "hard": 54,
+    "share": 0.108,
+    "positive": 49,
+    "base": 0.098,
+    "n": {
+      "STRUCTURING": 10,
+      "ROUND_TRIPPING": 14,
+      "HIGH_RISK_GEOGRAPHY": 8,
+      "VELOCITY_BURST": 8,
+      "ROUND_NUMBER_CLUSTERING": 6,
+      "COUNTERPARTY_CONCENTRATION": 6
+    },
+    "alert": 0.852,
+    "geo_normal": 0.8004434589800443,
+    "geo_fpr": 0.8089430894308943,
+    "round_counts": {
+      "CUSTH00097": {
+        "sum": 10,
+        "size": 70,
+        "mean": 0.14285714285714285
+      },
+      "CUSTH00126": {
+        "sum": 6,
+        "size": 18,
+        "mean": 0.3333333333333333
+      },
+      "CUSTH00279": {
+        "sum": 7,
+        "size": 412,
+        "mean": 0.01699029126213592
+      },
+      "CUSTH00437": {
+        "sum": 10,
+        "size": 26,
+        "mean": 0.38461538461538464
+      },
+      "CUSTH00454": {
+        "sum": 7,
+        "size": 32,
+        "mean": 0.21875
+      },
+      "CUSTH00495": {
+        "sum": 8,
+        "size": 64,
+        "mean": 0.125
+      }
+    },
+    "pr": 0.32161357303710775
+  }
+}
