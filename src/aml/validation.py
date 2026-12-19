@@ -80,6 +80,8 @@ def table(m: dict) -> str:
         "customers",
         "transactions",
         "flags",
+        "alert rate",
+        "base rate",
         "flagged customers",
         "alerts per 1,000",
         "PR-AUC",
