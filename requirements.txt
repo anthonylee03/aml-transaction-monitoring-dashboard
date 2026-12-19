@@ -1,8 +1,7 @@
-pandas
-numpy
-networkx
-matplotlib
-seaborn
-plotly
-scikit-learn
-requests
+numpy>=2.0
+pandas>=2.2
+networkx>=3.2
+matplotlib>=3.8
+scikit-learn>=1.5
+requests>=2.31
+pytest>=8
