@@ -113,12 +113,13 @@ def customer_level_features(tx: pd.DataFrame, customers: pd.DataFrame) -> pd.Dat
     ).fillna(0)
 
     # Counterparty concentration: Herfindahl-Hirschman Index on counterparty share of volume
-    def hhi(sub):
-        shares = sub.groupby("counterparty_id")["amount"].sum()
-        shares = shares / shares.sum()
-        return (shares**2).sum()
-
-    feat["counterparty_hhi"] = g.apply(hhi)
+    partners = tx.groupby(["customer_id", "counterparty_id"]).amount.agg(
+        ["sum", "size"]
+    )
+    shares = partners["sum"] / partners.groupby(level=0)["sum"].transform("sum")
+    feat["counterparty_hhi"] = shares.pow(2).groupby(level=0).sum()
+    leaders = partners.sort_values("sum", ascending=False).groupby(level=0).first()
+    feat["dominant_payments"] = leaders["size"]
 
     # Near-CTR ratio: how much of a customer's activity sits suspiciously under the threshold
     feat["near_ctr_ratio"] = (feat["near_ctr_count"] / feat["tx_count"]).fillna(0)

@@ -32,9 +32,12 @@ def detect_structuring(tx: pd.DataFrame, min_count: int = TH["count"]) -> pd.Dat
 
 
 def detect_velocity_burst(tx: pd.DataFrame) -> pd.DataFrame:
-    """Flag customers whose single-day transaction count is a large multiple of their own daily average."""
+    """Flag customers whose single-day active interval count is a large multiple of their own daily average."""
     flags = []
-    daily = tx.groupby(["customer_id", "date"]).size().reset_index(name="n")
+    # Count occupied channel/time intervals so a payment file does not mimic repeated sessions.
+    slots = tx.timestamp.dt.floor(f"{TH['batch_minutes']}min")
+    sessions = tx.assign(slot=slots).drop_duplicates(["customer_id", "channel", "slot"])
+    daily = sessions.groupby(["customer_id", "date"]).size().reset_index(name="n")
     for cid, sub in daily.groupby("customer_id"):
         avg = sub["n"].mean()
         mx = sub["n"].max()
@@ -43,54 +46,57 @@ def detect_velocity_burst(tx: pd.DataFrame) -> pd.DataFrame:
                 {
                     "customer_id": cid,
                     "rule": "VELOCITY_BURST",
-                    "reason": f"Single-day tx count spiked to {mx} vs. daily avg of {avg:.1f} "
+                    "reason": f"Single-day active channel intervals spiked to {mx} vs. daily avg of {avg:.1f} "
                     f"({mx/max(avg,1):.1f}x baseline)",
                 }
             )
     return pd.DataFrame(flags, columns=["customer_id", "rule", "reason"])
 
 
-def detect_high_risk_geo(
-    tx: pd.DataFrame,
-    min_count: int = TH["geo_count"],
-    min_share: float = TH["geo_share"],
-) -> pd.DataFrame:
-    """Flag customers with material exposure to fixture-listed high-risk jurisdictions."""
-    g = tx.groupby("customer_id")
+def detect_high_risk_geo(tx: pd.DataFrame) -> pd.DataFrame:
+    """Require a material burst of listed wires relative to all payments in the window."""
     flags = []
-    for cid, sub in g:
-        share = sub["is_high_risk_counterparty_geo"].mean()
-        cnt = sub["is_high_risk_counterparty_geo"].sum()
-        if cnt >= min_count and share >= min_share:
-            flags.append(
-                {
-                    "customer_id": cid,
-                    "rule": "HIGH_RISK_GEOGRAPHY",
-                    "reason": f"{cnt} transactions ({share:.0%} of activity) tied to "
-                    f"fixture-listed high-risk/monitored jurisdictions",
-                }
-            )
+    for cid, sub in tx.sort_values("timestamp").groupby("customer_id"):
+        marked = sub.is_high_risk_counterparty_geo & sub.channel.eq("Wire")
+        if marked.sum() < TH["geo_count"]:
+            continue
+        for end in sub.timestamp[marked]:
+            window = sub.timestamp.between(end - pd.Timedelta(days=TH["geo_days"]), end)
+            hits = window & marked
+            value = sub.amount[hits].sum()
+            if (
+                hits.sum() >= TH["geo_count"]
+                and value >= TH["geo_min_value"]
+                and value >= TH["geo_share"] * sub.amount[window].sum()
+            ):
+                flags.append(
+                    (
+                        cid,
+                        "HIGH_RISK_GEOGRAPHY",
+                        f"{hits.sum()} listed wires totaling {value:.2f} in {TH['geo_days']} days",
+                    )
+                )
+                break
     return pd.DataFrame(flags, columns=["customer_id", "rule", "reason"])
 
 
-def detect_round_number_clustering(
-    tx: pd.DataFrame,
-    min_ratio: float = TH["round_ratio"],
-    min_count: int = TH["round_count"],
-) -> pd.DataFrame:
-    """Check round payment share."""
-    g = tx.groupby("customer_id")
+def detect_round_number_clustering(tx: pd.DataFrame) -> pd.DataFrame:
+    """Measure clustering within wires to distinct recipients, excluding unrelated channels."""
+    wires = tx[tx.channel.eq(TH["round_channel"])]
     flags = []
-    for cid, sub in g:
-        ratio = sub["is_round_number"].mean()
-        cnt = sub["is_round_number"].sum()
-        if ratio >= min_ratio and cnt >= min_count:
+    for cid, sub in wires.groupby("customer_id"):
+        rounded = sub[sub.is_round_number]
+        if (
+            len(rounded) >= TH["round_count"]
+            and len(rounded) >= len(sub) * TH["round_ratio"]
+            and rounded.counterparty_id.nunique() >= TH["round_parties"]
+        ):
             flags.append(
-                {
-                    "customer_id": cid,
-                    "rule": "ROUND_NUMBER_CLUSTERING",
-                    "reason": f"{cnt} transactions ({ratio:.0%}) in suspiciously round amounts",
-                }
+                (
+                    cid,
+                    "ROUND_NUMBER_CLUSTERING",
+                    f"{len(rounded)} round wires among {len(sub)} wires",
+                )
             )
     return pd.DataFrame(flags, columns=["customer_id", "rule", "reason"])
 
@@ -105,28 +111,27 @@ def detect_threshold_splitting(
     threshold within a short window -- distinct from classic structuring by looking at cumulative sum.
     """
     flags = []
-    for cid, sub in tx.groupby("customer_id"):
-        sub = sub[sub.amount < threshold].sort_values("timestamp")
+    for cid, cash in tx[tx.channel.eq(TH["split_channel"])].groupby("customer_id"):
+        sub = cash[cash.amount < threshold].sort_values("timestamp")
         if len(sub) < TH["split_count"]:
             continue
-        ts = sub["timestamp"].values.astype("datetime64[ns]")
-        amounts = sub["amount"].values
-        for i in range(len(ts)):
-            mask = (sub.timestamp >= ts[i]) & (
-                sub.timestamp <= ts[i] + pd.Timedelta(days=window_days)
-            )
-            window_sum = amounts[mask.values].sum()
-            if (
-                window_sum >= threshold * min_sum_ratio
-                and mask.sum() >= TH["split_count"]
-            ):
+        times = sub.timestamp.to_numpy(dtype="datetime64[ns]")
+        ends = times.searchsorted(
+            times + np.timedelta64(window_days, "D"), side="right"
+        )
+        sums = np.r_[0.0, sub.amount.cumsum().to_numpy()]
+        minimum = max(
+            threshold * min_sum_ratio, TH["split_cash_share"] * cash.amount.sum()
+        )
+        for i, end in enumerate(ends):
+            window_sum = sums[end] - sums[i]
+            if window_sum >= minimum and end - i >= TH["split_count"]:
                 flags.append(
-                    {
-                        "customer_id": cid,
-                        "rule": "THRESHOLD_SPLITTING",
-                        "reason": f"{int(mask.sum())} sub-threshold txns summing to "
-                        f"${window_sum:,.0f} within {window_days} days",
-                    }
+                    (
+                        cid,
+                        "THRESHOLD_SPLITTING",
+                        f"{end-i} sub-threshold cash payments totaling {window_sum:.2f} in {window_days} days",
+                    )
                 )
                 break
     return pd.DataFrame(flags, columns=["customer_id", "rule", "reason"])
@@ -138,7 +143,11 @@ def detect_counterparty_concentration(
     """Check concentration by volume."""
     flags = []
     for _, row in feat.iterrows():
-        if row.counterparty_hhi >= hhi_threshold and row.tx_count >= min_tx:
+        if (
+            row.counterparty_hhi >= hhi_threshold
+            and row.tx_count >= min_tx
+            and row.dominant_payments >= TH["dominant_min"]
+        ):
             flags.append(
                 {
                     "customer_id": row.customer_id,
